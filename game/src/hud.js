@@ -7,6 +7,7 @@ export class HudController {
     this.hudRoot = document.getElementById('hud-layer');
     this.sectorBadge = document.getElementById('hud-sector');
     this.signalsVal = document.getElementById('hud-signals');
+    this.windowVal = document.getElementById('hud-window');
     this.fuelFill = document.getElementById('bar-fuel');
     this.fuelVal = document.getElementById('val-fuel');
     this.hullFill = document.getElementById('bar-hull');
@@ -30,6 +31,12 @@ export class HudController {
     const ship = state.ship;
     this.sectorBadge.textContent = `${state.sectorConfig.code} · ${state.sectorConfig.name}`;
     this.signalsVal.textContent = `${state.chartedCount}/${state.sectorConfig.requiredSignals}`;
+
+    const rem = Math.max(0, Math.ceil(state.sectorTimeLeft ?? 0));
+    const wm = Math.floor(rem / 60);
+    const ws = rem % 60;
+    this.windowVal.textContent = `${String(wm).padStart(2, '0')}:${String(ws).padStart(2, '0')}`;
+    this.windowVal.style.color = rem <= 25 ? COLORS.coral : rem <= 60 ? COLORS.amber : COLORS.cyan;
 
     const fuelPct = Math.max(0, Math.min(100, (ship.fuel / ship.maxFuel) * 100));
     const hullPct = Math.max(0, Math.min(100, (ship.hull / ship.maxHull) * 100));

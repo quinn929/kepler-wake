@@ -148,6 +148,16 @@ export function generateSector(sectorIndex = 1, seed = 1) {
           : `${prefix} ${suffix}`;
 
     const hasRing = type === 'gas' ? rng.chance(0.75) : type === 'ice' ? rng.chance(0.35) : false;
+    const hasMoon = (type === 'ocean' || type === 'terran' || type === 'gas') && rng.chance(0.7);
+    const moon = hasMoon
+      ? {
+          distance: radius + rng.range(24, 38),
+          angle: rng.range(0, Math.PI * 2),
+          speed: rng.range(0.35, 0.75),
+          radius: rng.range(5.5, 9),
+          color: type === 'gas' ? '#FDE68A' : '#CBD5E1',
+        }
+      : null;
 
     bodies.push({
       id: `body-${sectorIndex}-${i}`,
@@ -163,6 +173,7 @@ export function generateSector(sectorIndex = 1, seed = 1) {
       glowColor: arch.glowColor,
       hasRing,
       ringTilt: rng.range(-0.42, 0.42),
+      moon,
       threat: arch.threat,
       rarity: arch.rarity,
       textureSeed: rng.int(1, 99999),

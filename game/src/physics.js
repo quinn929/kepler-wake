@@ -84,11 +84,25 @@ export function updatePhysics(state, input, dt, sound) {
     if (b.pingGlow > 0) b.pingGlow = Math.max(0, b.pingGlow - dt);
   }
 
-  // Rotate asteroids and warp gate
+  // Rotate asteroids, moons, and warp gate
   for (const h of state.sector.hazards) {
     if (h.kind === 'asteroid') h.rot += h.rotSpeed * dt;
   }
+  for (const b of state.sector.bodies) {
+    if (b.moon) b.moon.angle += b.moon.speed * dt;
+  }
   state.sector.warpGate.rotation += dt * (state.sector.warpGate.active ? 1.15 : 0.35);
+
+  // Sector solar storm countdown (time tension)
+  if (state.sectorTimeLeft > 0) {
+    state.sectorTimeLeft = Math.max(0, state.sectorTimeLeft - dt);
+  } else {
+    const stormDmg = 4.5 * stats.damageMult * dt;
+    ship.hull = Math.max(0, ship.hull - stormDmg);
+    if (Math.random() < dt * 1.4) {
+      state.toast = { text: 'SOLAR STORM — SECTOR COLLAPSING, JUMP NOW!', color: COLORS.coral, ttl: 1.2 };
+    }
+  }
 
   // Manual thrust vector
   let ax = 0;

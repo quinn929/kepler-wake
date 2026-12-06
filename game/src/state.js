@@ -34,6 +34,8 @@ export function createInitialState(seed = 1) {
     sectorIndex,
     sectorConfig: SECTORS[0],
     sector,
+    sectorTimeLeft: SECTORS[0].timeLimitSeconds,
+    revealedTargetId: null,
     time: 0,
     score: 0,
     ship: {
@@ -147,6 +149,19 @@ export function applyUpgrade(state, key) {
   return true;
 }
 
+export function computeRouteTelemetry(ship, target, stats) {
+  const dx = target.x - ship.x;
+  const dy = target.y - ship.y;
+  const dist = Math.hypot(dx, dy);
+  const estSeconds = dist / Math.max(80, stats.maxSpeed * 0.72);
+  const estFuel = (dist / Math.max(80, stats.thrustAccel)) * stats.fuelBurnPerSec;
+  return {
+    dist: Math.round(dist),
+    estSeconds: Math.max(1, Math.round(estSeconds)),
+    estFuel: Number(estFuel.toFixed(1)),
+  };
+}
+
 export function advanceToNextSector(state) {
   const nextIndex = state.sectorIndex + 1;
   if (nextIndex > SECTORS.length) {
@@ -156,6 +171,8 @@ export function advanceToNextSector(state) {
   state.sectorIndex = nextIndex;
   state.sectorConfig = SECTORS[nextIndex - 1];
   state.sector = generateSector(nextIndex, state.seed + nextIndex * 101);
+  state.sectorTimeLeft = state.sectorConfig.timeLimitSeconds;
+  state.revealedTargetId = null;
   state.chartedCount = 0;
   state.ship.x = 0;
   state.ship.y = 0;

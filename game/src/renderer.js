@@ -248,7 +248,7 @@ export class SpaceRenderer {
 
     // 5. Celestial Bodies
     for (const body of state.sector.bodies) {
-      this.renderBody(ctx, body, state.ship, state.time);
+      this.renderBody(ctx, body, state.ship, state.time, state.revealedTargetId === body.id);
     }
 
     // 6. Asteroids
@@ -295,7 +295,8 @@ export class SpaceRenderer {
       ctx.font = '600 10px "SF Mono", "JetBrains Mono", Menlo, monospace';
       ctx.fillStyle = COLORS.cyan;
       ctx.textAlign = 'left';
-      ctx.fillText(`NAV ${dist} AU · -${estFuel} FUEL`, wp.x + 15, wp.y - 4);
+      const estSec = Math.max(1, Math.round(dist / 210));
+      ctx.fillText(`NAV ${dist} AU · -${estFuel} FUEL · ${estSec}s`, wp.x + 15, wp.y - 4);
       ctx.restore();
     }
 
@@ -366,9 +367,26 @@ export class SpaceRenderer {
     ctx.stroke();
   }
 
-  renderBody(ctx, body, ship, time) {
+  renderBody(ctx, body, ship, time, isDecodedTarget = false) {
     const sprite = this.prebakePlanetSprite(body);
     const inOrbit = ship.inOrbitBody?.id === body.id;
+
+    // Orbiting moon
+    if (body.moon) {
+      const mx = body.x + Math.cos(body.moon.angle) * body.moon.distance;
+      const my = body.y + Math.sin(body.moon.angle) * body.moon.distance;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(body.x, body.y, body.moon.distance, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = body.moon.color;
+      ctx.beginPath();
+      ctx.arc(mx, my, body.moon.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Gravity / interaction orbit ring
     ctx.save();
@@ -416,11 +434,11 @@ export class SpaceRenderer {
       ctx.restore();
     }
 
-    // Sonar echo ping highlight
-    if (body.pingGlow > 0) {
+    // Sonar echo ping highlight or decoded discovery target
+    if (body.pingGlow > 0 || isDecodedTarget) {
       ctx.save();
-      ctx.strokeStyle = body.rarity === 'RELIC' ? COLORS.amber : COLORS.cyan;
-      ctx.globalAlpha = Math.min(1, body.pingGlow * 0.5);
+      ctx.strokeStyle = body.rarity === 'RELIC' || isDecodedTarget ? COLORS.amber : COLORS.cyan;
+      ctx.globalAlpha = isDecodedTarget ? 0.85 : Math.min(1, body.pingGlow * 0.5);
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(body.x, body.y, body.radius + 14 + Math.sin(time * 8) * 3, 0, Math.PI * 2);
@@ -677,6 +695,49 @@ export class SpaceRenderer {
     ctx.moveTo(bsx, bsy - 34);
     ctx.lineTo(bsx, bsy + 34);
     ctx.stroke();
+
+    // Distant volcanic exoplanet in lower-right background
+    if (!this._heroVolcanic) {
+      this._heroVolcanic = {
+        type: 'volcanic',
+        radius: 44,
+        colorA: '#3B0D16',
+        colorB: '#F43F5E',
+        glowColor: 'rgba(244, 63, 94, 0.45)',
+        hasRing: false,
+        ringTilt: 0,
+        textureSeed: 8811,
+        sprite: null,
+      };
+      this.prebakePlanetSprite(this._heroVolcanic);
+    }
+    ctx.drawImage(
+      this._heroVolcanic.sprite,
+      w * 0.88 - this._heroVolcanic.sprite.width / 2,
+      h * 0.82 - this._heroVolcanic.sprite.height / 2
+    );
+
+    // Subtle asteroid belt arc across upper-right
+    for (let i = 0; i < 9; i++) {
+      const ax = w * 0.54 + i * 52 + Math.sin(i * 2.1) * 14;
+      const ay = h * 0.14 + Math.pow((i - 4) * 0.45, 2) * 18;
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(i * 0.8 + t * 0.12);
+      ctx.fillStyle = '#1E293B';
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 1.2;
+      const r = 4 + (i % 3) * 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-r, -r * 0.5);
+      ctx.lineTo(r * 0.4, -r);
+      ctx.lineTo(r, r * 0.3);
+      ctx.lineTo(-r * 0.3, r);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Showcase Ringed Planet on the right
     if (!this._heroPlanet) {

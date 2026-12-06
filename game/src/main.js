@@ -176,6 +176,7 @@ function applyShowcaseShot(shot) {
   } else if (shot === 'explore') {
     state.mode = 'explore';
     state.time = 48.5;
+    state.sectorTimeLeft = 172;
     state.chartedCount = 2;
     state.ship.x = -130;
     state.ship.y = 45;
@@ -207,6 +208,7 @@ function applyShowcaseShot(shot) {
     b0.orbitRadius = 122;
     b0.hasRing = true;
     b0.ringTilt = -0.25;
+    b0.moon = { distance: 92, angle: -0.65, speed: 0.45, radius: 7.5, color: '#E2E8F0' };
     b0.discovered = true;
     b0.visited = true;
     b0.sprite = null;
@@ -223,6 +225,7 @@ function applyShowcaseShot(shot) {
     b1.discovered = true;
     b1.pingGlow = 2.2;
     b1.sprite = null;
+    state.revealedTargetId = b1.id;
 
     state.sector.warpGate.x = 140;
     state.sector.warpGate.y = 185;
@@ -269,6 +272,7 @@ function applyShowcaseShot(shot) {
   } else if (shot === 'encounter') {
     state.mode = 'encounter';
     state.time = 64.0;
+    state.sectorTimeLeft = 158;
     state.chartedCount = 2;
     state.ship.fuel = 74;
     state.ship.hull = 88;

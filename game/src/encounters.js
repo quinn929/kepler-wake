@@ -219,13 +219,27 @@ export function resolveChoice(choice, body, state) {
     state.ship.hull = Math.min(state.ship.maxHull, state.ship.hull + hull);
     state.score += r.score || 150;
 
+    // Discoveries extend sector stability window and can pinpoint an uncharted high-value site
+    const timeBonus = body.rarity === 'RELIC' ? 40 : 20;
+    state.sectorTimeLeft = Math.min(state.sectorConfig.timeLimitSeconds, state.sectorTimeLeft + timeBonus);
+
+    const nextHidden = state.sector.bodies.find((b) => !b.visited && b.id !== body.id);
+    let signalHint = '';
+    if (nextHidden) {
+      nextHidden.discovered = true;
+      nextHidden.pingGlow = 3.0;
+      state.revealedTargetId = nextHidden.id;
+      signalHint = ` · LOCKED ${nextHidden.name}`;
+    }
+
     const gains = [];
     if (alloys > 0) gains.push(`+${alloys} ALLOYS`);
     if (samples > 0) gains.push(`+${samples} SAMPLE${samples > 1 ? 'S' : ''}`);
     if (fuel > 0) gains.push(`+${fuel} FUEL`);
     if (hull > 0) gains.push(`+${hull} HULL`);
+    gains.push(`+${timeBonus}s WINDOW`);
 
-    outcomeText = `${choice.successText} [${gains.join(' · ')}]`;
+    outcomeText = `${choice.successText} [${gains.join(' · ')}${signalHint}]`;
     outcomeColor = COLORS.emerald;
   } else {
     const failHull = choice.onFail?.hull ? Math.round(choice.onFail.hull * stats.damageMult) : 0;

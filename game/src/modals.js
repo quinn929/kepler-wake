@@ -15,6 +15,7 @@ export class ModalController {
     this.encTitle = document.getElementById('enc-title');
     this.encCategory = document.getElementById('enc-category');
     this.encThreat = document.getElementById('enc-threat');
+    this.encTelemetry = document.getElementById('enc-telemetry');
     this.encIntro = document.getElementById('enc-intro');
     this.encChoices = document.getElementById('enc-choices');
     this.encOutcome = document.getElementById('enc-outcome');
@@ -67,6 +68,12 @@ export class ModalController {
     this.encCategory.textContent = body.category;
     this.encThreat.textContent = `THREAT: ${body.threat}`;
     this.encThreat.className = `badge threat-${body.threat.toLowerCase()}`;
+    const bonusWin = body.rarity === 'RELIC' ? '+40s' : '+20s';
+    this.encTelemetry.innerHTML = `
+      <span>RARITY: <b>${body.rarity}</b></span>
+      <span>ORBIT: <b>${Math.round(body.orbitRadius)} AU</b></span>
+      <span>STABILITY BONUS: <b>${bonusWin}</b></span>
+    `;
     this.encIntro.textContent = enc.intro;
 
     if (enc.result) {

@@ -356,6 +356,19 @@ html, body {
 .enc-cat { font-size: 11px; color: var(--cyan); letter-spacing: 0.1em; }
 .enc-header h2 { font-size: 22px; margin-top: 3px; }
 
+.enc-telemetry {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  font-size: 10.5px;
+  color: var(--dim);
+}
+.enc-telemetry b { color: var(--cyan); }
+
 .badge {
   font-size: 10px;
   font-weight: 700;
