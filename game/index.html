@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KEPLER WAKE — Deep Sector Cartography</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23060A14' stroke='%2338BDF8' stroke-width='2'/><polygon points='24,16 10,10 13,16 10,22' fill='%2338BDF8'/></svg>" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="space-canvas"></canvas>
+
+    <!-- HUD Layer (Explore / Encounter / Upgrades) -->
+    <div id="hud-layer" class="hidden">
+      <header id="hud-top">
+        <div class="hud-left">
+          <span id="hud-sector" class="sector-badge">SEC-01 · RIM BELT</span>
+          <div class="signal-pill">
+            <span class="label">SIGNALS</span>
+            <strong id="hud-signals">0/4</strong>
+          </div>
+        </div>
+
+        <div class="hud-bars">
+          <div class="bar-group">
+            <span class="bar-label fuel">FUEL</span>
+            <div class="bar-track"><div id="bar-fuel" class="bar-fill fuel"></div></div>
+            <span id="val-fuel" class="bar-val">100/100</span>
+          </div>
+          <div class="bar-group">
+            <span class="bar-label hull">HULL</span>
+            <div class="bar-track"><div id="bar-hull" class="bar-fill hull"></div></div>
+            <span id="val-hull" class="bar-val">100/100</span>
+          </div>
+          <div class="bar-group">
+            <span class="bar-label energy">ENERGY</span>
+            <div class="bar-track"><div id="bar-energy" class="bar-fill energy"></div></div>
+            <span id="val-energy" class="bar-val">100/100</span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="res-pill"><span>ALLOYS</span><strong id="val-alloys">24</strong></div>
+          <div class="res-pill amber"><span>SAMPLES</span><strong id="val-samples">1</strong></div>
+          <button id="btn-hud-ping" class="hud-btn">[SPACE] PING</button>
+          <button id="btn-hud-upgrades" class="hud-btn">[TAB] ENG/LOG</button>
+          <button id="btn-hud-mute" class="hud-btn">AUDIO: ON</button>
+        </div>
+      </header>
+
+      <div id="hud-toast" class="hidden"></div>
+      <div id="hud-context-prompt" class="hidden"></div>
+
+      <aside id="hud-log-panel">
+        <div class="panel-header">DISCOVERY LOG // LIVE TELEMETRY</div>
+        <div id="hud-log-feed"></div>
+      </aside>
+
+      <aside id="hud-minimap-panel">
+        <div class="panel-header">SECTOR RADAR</div>
+        <canvas id="minimap-canvas" width="164" height="164"></canvas>
+      </aside>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <section id="title-overlay">
+      <div class="title-card">
+        <div class="title-kicker">USV KEPLER-IV // TELEMETRY LINK READY</div>
+        <h1 class="title-main">KEPLER WAKE</h1>
+        <div class="title-sub">DEEP SECTOR CARTOGRAPHY</div>
+        <div id="title-seed" class="title-seed">SECTOR SEED // #0001</div>
+        <p class="title-desc">
+          Pilot an inertial deep-space scout across uncharted sectors. Pulse active sonar to expose
+          hidden monoliths, derelict stations, and exoplanets—manage fuel, hull, and energy to unlock
+          the warp gate.
+        </p>
+        <button id="btn-launch" class="btn-primary">[ LAUNCH EXPEDITION ]</button>
+        <div class="title-controls">
+          <span><b>WASD / ARROWS</b> THRUST</span>
+          <span><b>CLICK</b> AUTOPILOT</span>
+          <span><b>SPACE</b> SONAR PING</span>
+          <span><b>SHIFT</b> DAMPER</span>
+          <span><b>E</b> SCAN / JUMP</span>
+          <span><b>TAB</b> ENGINEERING</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Orbital Encounter Modal (Right half so left half shows zoomed planet + laser) -->
+    <section id="encounter-modal" class="hidden">
+      <div class="encounter-panel">
+        <div class="enc-header">
+          <div>
+            <div id="enc-category" class="enc-cat">OCEANIC WORLD</div>
+            <h2 id="enc-title">KEPLER IV</h2>
+          </div>
+          <span id="enc-threat" class="badge threat-low">THREAT: LOW</span>
+        </div>
+        <p id="enc-intro" class="enc-intro"></p>
+        <div id="enc-choices" class="enc-choices"></div>
+        <div id="enc-outcome" class="enc-outcome hidden"></div>
+        <button id="btn-enc-close" class="btn-secondary">[ BREAK ORBIT ]</button>
+      </div>
+    </section>
+
+    <!-- Upgrades & Full Discovery Codex Modal -->
+    <section id="upgrades-modal" class="hidden">
+      <div class="upgrades-shell">
+        <div class="upgrades-col">
+          <div class="modal-head">
+            <h2>SHIP ENGINEERING // USV KEPLER-IV</h2>
+            <button id="btn-repair-hull" class="btn-repair">REPAIR +25 HULL [-10 ALLOYS]</button>
+          </div>
+          <div class="wireframe-box">
+            <svg viewBox="0 0 420 120" class="ship-svg" aria-label="USV Kepler-IV Wireframe">
+              <polygon points="360,60 220,24 140,34 65,18 92,60 65,102 140,86 220,96" fill="rgba(15,23,42,0.8)" stroke="#38BDF8" stroke-width="2" />
+              <line x1="92" y1="60" x2="360" y2="60" stroke="rgba(56,189,248,0.35)" stroke-dasharray="4 4" />
+              <circle cx="88" cy="60" r="6" fill="#10B981" />
+              <text x="16" y="64" fill="#10B981" font-size="11">ENG-01</text>
+              <circle cx="310" cy="60" r="6" fill="#38BDF8" />
+              <text x="322" y="42" fill="#38BDF8" font-size="11">RAD-02</text>
+              <circle cx="210" cy="34" r="6" fill="#F59E0B" />
+              <text x="184" y="18" fill="#F59E0B" font-size="11">ARM-03</text>
+              <circle cx="170" cy="84" r="6" fill="#A78BFA" />
+              <text x="145" y="112" fill="#A78BFA" font-size="11">REF-04</text>
+            </svg>
+          </div>
+          <div id="upgrades-grid" class="upgrades-grid"></div>
+        </div>
+
+        <div class="codex-col">
+          <div class="modal-head">
+            <h2>DISCOVERY LOG &amp; CODEX</h2>
+            <button id="btn-upgrades-close" class="btn-secondary">[ RESUME FLIGHT ]</button>
+          </div>
+          <div id="codex-progress" class="codex-progress"></div>
+          <div id="codex-list" class="codex-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over / Victory Modal -->
+    <section id="end-modal" class="hidden">
+      <div class="end-card">
+        <h2 id="end-title">SIGNAL LOST</h2>
+        <div id="end-summary" class="end-summary"></div>
+        <button id="btn-restart" class="btn-primary">[ NEW EXPEDITION ]</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
