@@ -240,7 +240,10 @@ export class SpaceRenderer {
       }
     }
 
-    // 4. Warp Gate
+    // 4. Central Star & Warp Gate
+    if (state.sector.star) {
+      this.renderStar(ctx, state.sector.star, state.time);
+    }
     this.renderWarpGate(ctx, state.sector.warpGate, state.time);
 
     // 5. Celestial Bodies
@@ -268,13 +271,15 @@ export class SpaceRenderer {
       ctx.restore();
     }
 
-    // 7. Waypoint marker & predicted trajectory
+    // 7. Waypoint marker & route fuel telemetry
     if (state.ship.waypoint) {
       const wp = state.ship.waypoint;
+      const dist = Math.round(Math.hypot(wp.x - state.ship.x, wp.y - state.ship.y));
+      const estFuel = (dist / 260 * 3.4).toFixed(1);
       ctx.save();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
       ctx.setLineDash([6, 6]);
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(state.ship.x, state.ship.y);
       ctx.lineTo(wp.x, wp.y);
@@ -282,10 +287,15 @@ export class SpaceRenderer {
       ctx.setLineDash([]);
 
       ctx.strokeStyle = COLORS.cyan;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.arc(wp.x, wp.y, 9 + Math.sin(state.time * 5) * 2, 0, Math.PI * 2);
+      ctx.arc(wp.x, wp.y, 10 + Math.sin(state.time * 5) * 2, 0, Math.PI * 2);
       ctx.stroke();
+
+      ctx.font = '600 10px "SF Mono", "JetBrains Mono", Menlo, monospace';
+      ctx.fillStyle = COLORS.cyan;
+      ctx.textAlign = 'left';
+      ctx.fillText(`NAV ${dist} AU · -${estFuel} FUEL`, wp.x + 15, wp.y - 4);
       ctx.restore();
     }
 
@@ -436,6 +446,55 @@ export class SpaceRenderer {
       ctx.fillText(body.visited ? 'CHARTED' : body.category, body.x, labelY + 12);
       ctx.restore();
     }
+  }
+
+  renderStar(ctx, star, time) {
+    ctx.save();
+    const pulse = 1 + 0.04 * Math.sin(time * 2.4);
+    const corona = ctx.createRadialGradient(
+      star.x,
+      star.y,
+      star.radius * 0.4,
+      star.x,
+      star.y,
+      star.coronaRadius * pulse
+    );
+    corona.addColorStop(0, star.colorA);
+    corona.addColorStop(0.28, star.colorB);
+    corona.addColorStop(0.6, 'rgba(245, 158, 11, 0.16)');
+    corona.addColorStop(1, 'rgba(6, 10, 20, 0)');
+    ctx.fillStyle = corona;
+    ctx.beginPath();
+    ctx.arc(star.x, star.y, star.coronaRadius * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Solar recharge zone ring
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.28)';
+    ctx.setLineDash([5, 7]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(star.x, star.y, star.coronaRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Core photosphere
+    const core = ctx.createRadialGradient(star.x - 10, star.y - 10, 4, star.x, star.y, star.radius);
+    core.addColorStop(0, '#FFFFFF');
+    core.addColorStop(0.5, star.colorA);
+    core.addColorStop(1, star.colorB);
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.font = '600 10px "SF Mono", "JetBrains Mono", Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = star.colorA;
+    ctx.fillText(star.name, star.x, star.y - star.radius - 14);
+    ctx.font = '500 9px "SF Mono", "JetBrains Mono", Menlo, monospace';
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.72)';
+    ctx.fillText('SOLAR RECHARGE ZONE', star.x, star.y - star.radius - 3);
+    ctx.restore();
   }
 
   renderWarpGate(ctx, gate, time) {
@@ -599,6 +658,26 @@ export class SpaceRenderer {
     }
     ctx.globalAlpha = 1;
 
+    // Distant binary star with diffraction spikes
+    const bsx = w * 0.52;
+    const bsy = h * 0.22;
+    const bGlow = ctx.createRadialGradient(bsx, bsy, 2, bsx, bsy, 72);
+    bGlow.addColorStop(0, '#FEF08A');
+    bGlow.addColorStop(0.25, 'rgba(245, 158, 11, 0.55)');
+    bGlow.addColorStop(1, 'rgba(6, 10, 20, 0)');
+    ctx.fillStyle = bGlow;
+    ctx.beginPath();
+    ctx.arc(bsx, bsy, 72, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(bsx - 34, bsy);
+    ctx.lineTo(bsx + 34, bsy);
+    ctx.moveTo(bsx, bsy - 34);
+    ctx.lineTo(bsx, bsy + 34);
+    ctx.stroke();
+
     // Showcase Ringed Planet on the right
     if (!this._heroPlanet) {
       this._heroPlanet = {
@@ -655,6 +734,23 @@ export class SpaceRenderer {
     ctx.beginPath();
     ctx.ellipse(0, 0, 245, 58, 0, 0, Math.PI);
     ctx.stroke();
+    ctx.restore();
+
+    // Hard sci-fi orbital telemetry reticle on hero planet
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(px, py, 168, -0.45, 0.25);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(px, py, 168, Math.PI - 0.35, Math.PI + 0.35);
+    ctx.stroke();
+    ctx.font = '600 10px "SF Mono", "JetBrains Mono", Menlo, monospace';
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+    ctx.fillText('KEPLER-IV // ORBITAL LOCK', px + 148, py - 102);
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.65)';
+    ctx.fillText('ATMOS: N2-O2 · RING DENSITY: 0.74', px + 148, py - 88);
     ctx.restore();
 
     // Rotating ancient station relic

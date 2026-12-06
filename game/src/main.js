@@ -177,8 +177,8 @@ function applyShowcaseShot(shot) {
     state.mode = 'explore';
     state.time = 48.5;
     state.chartedCount = 2;
-    state.ship.x = -120;
-    state.ship.y = 40;
+    state.ship.x = -130;
+    state.ship.y = 45;
     state.ship.vx = 115;
     state.ship.vy = -42;
     state.ship.angle = Math.atan2(-42, 115);
@@ -186,10 +186,15 @@ function applyShowcaseShot(shot) {
     state.ship.fuel = 78;
     state.ship.hull = 92;
     state.ship.energy = 64;
+    state.ship.waypoint = { x: 460, y: 85 };
     state.resources = { alloys: 46, samples: 3 };
-    state.camera.x = 120;
-    state.camera.y = -20;
-    state.camera.zoom = 0.92;
+    state.camera.x = 115;
+    state.camera.y = -25;
+    state.camera.zoom = 0.88;
+
+    // Frame the Central Star in the upper-left vista
+    state.sector.star.x = -290;
+    state.sector.star.y = -185;
 
     // Position 3 iconic bodies + warp gate in clear view on the right/upper right
     const b0 = state.sector.bodies[0];
@@ -197,9 +202,11 @@ function applyShowcaseShot(shot) {
     b0.name = 'KEPLER IV';
     b0.category = 'OCEANIC WORLD';
     b0.x = 240;
-    b0.y = -130;
+    b0.y = -145;
     b0.radius = 58;
     b0.orbitRadius = 122;
+    b0.hasRing = true;
+    b0.ringTilt = -0.25;
     b0.discovered = true;
     b0.visited = true;
     b0.sprite = null;
@@ -218,8 +225,17 @@ function applyShowcaseShot(shot) {
     b1.sprite = null;
 
     state.sector.warpGate.x = 140;
-    state.sector.warpGate.y = 175;
+    state.sector.warpGate.y = 185;
     state.sector.warpGate.active = false;
+
+    // Ensure one radiation zone is visible in frame
+    const rad = state.sector.hazards.find((h) => h.kind === 'radiation');
+    if (rad) {
+      rad.x = -20;
+      rad.y = -195;
+      rad.radius = 95;
+      rad.discovered = true;
+    }
 
     for (let i = 18; i >= 0; i--) {
       state.ship.trail.push({
@@ -279,6 +295,22 @@ function applyShowcaseShot(shot) {
     state.camera.y = 10;
     state.camera.zoom = 1.45;
     state.activeEncounter = createEncounter(target, state);
+    addLogEntry(state, {
+      timeStr: '00:54',
+      name: 'MONOLITH-47',
+      category: 'ANOMALY: MONOLITH',
+      rarity: 'RELIC',
+      coords: '460 / 85',
+      detail: 'Entered gravity ring — awaiting orbital scan protocol.',
+    });
+    addLogEntry(state, {
+      timeStr: '00:28',
+      name: 'KEPLER IV',
+      category: 'OCEANIC WORLD',
+      rarity: 'COMMON',
+      coords: '240 / -145',
+      detail: 'Bathyscaphe probe recovered +22 ALLOYS & +2 SAMPLES.',
+    });
   } else if (shot === 'upgrades') {
     state.mode = 'upgrades';
     state.time = 112.0;

@@ -187,9 +187,23 @@ export function updatePhysics(state, input, dt, sound) {
     ship.vy -= ny * 40;
   }
 
-  // Energy regeneration
-  const regenRate = (speed < 25 ? SHIP_BASE.energyRegenIdle : SHIP_BASE.energyRegenMove) * stats.energyRegenMult;
+  // Energy regeneration (boosted inside central star's solar corona)
+  const star = state.sector.star;
+  const starDist = star ? Math.hypot(ship.x - star.x, ship.y - star.y) : Infinity;
+  const inCorona = star && starDist < star.coronaRadius;
+  const solarBonus = inCorona ? 18.0 : 0;
+  const regenRate =
+    (speed < 25 ? SHIP_BASE.energyRegenIdle : SHIP_BASE.energyRegenMove) * stats.energyRegenMult +
+    solarBonus;
   ship.energy = Math.min(ship.maxEnergy, ship.energy + regenRate * dt);
+
+  if (star && starDist < star.radius + 20) {
+    const heatDmg = 12 * stats.damageMult * dt;
+    ship.hull = Math.max(0, ship.hull - heatDmg);
+    if (Math.random() < dt * 2.5) {
+      state.toast = { text: 'THERMAL OVERLOAD — PULL AWAY FROM STAR', color: COLORS.coral, ttl: 1.0 };
+    }
+  }
 
   // Trail history
   ship.trail.push({ x: ship.x, y: ship.y });

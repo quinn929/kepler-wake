@@ -128,7 +128,7 @@ export class ModalController {
           <span class="upg-cost">${
             isMax
               ? 'MAX CALIBRATION'
-              : `${cost.alloys} ALLOYS${cost.samples > 0 ? ` · ${cost.samples} SAMPLES` : ''}`
+              : `${cost.alloys} ALLOYS${cost.samples > 0 ? ` · ${cost.samples} SAMPLE${cost.samples > 1 ? 'S' : ''}` : ''}`
           }</span>
           <button class="btn-upg" ${!affordable ? 'disabled' : ''}>${isMax ? 'MAXED' : 'UPGRADE'}</button>
         </div>

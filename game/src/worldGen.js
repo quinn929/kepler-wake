@@ -246,7 +246,26 @@ export function generateSector(sectorIndex = 1, seed = 1) {
     });
   }
 
+  // Central Star for solar energy recharge & thermal risk/reward
+  const starPalette =
+    sectorIndex === 1
+      ? { colorA: '#FEF08A', colorB: '#F59E0B', name: 'KEPLER-A (G2V)' }
+      : sectorIndex === 2
+        ? { colorA: '#FDE68A', colorB: '#F43F5E', name: 'CYGNUS-X (K4III)' }
+        : { colorA: '#E0E7FF', colorB: '#38BDF8', name: 'VELA PULSAR (PSR)' };
+
+  const star = {
+    x: -220,
+    y: -180,
+    radius: 68,
+    coronaRadius: 195,
+    colorA: starPalette.colorA,
+    colorB: starPalette.colorB,
+    name: starPalette.name,
+  };
+
   return {
+    star,
     bodies,
     hazards,
     warpGate,
